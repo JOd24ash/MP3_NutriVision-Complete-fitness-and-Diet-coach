@@ -4,6 +4,7 @@ sqlalchemy
 psycopg2-binary
 psycopg[binary]
 pydantic
+pydantic-settings
 email-validator
 python-multipart
 python-dotenv
@@ -12,25 +13,25 @@ pyyaml
 # auth
 python-jose[cryptography]
 passlib[bcrypt]
-bcrypt==4.0.1        # newer bcrypt (4.1+) breaks passlib's backend detection
+bcrypt==4.0.1
 
-# vision (optional until a fine-tuned checkpoint exists — app/vision falls
-# back to a mock detector without these)
+# vision
 ultralytics>=8.4.0
 torch
 torchvision
 pillow
 transformers>=4.40
 
-# speech (optional until configured — app/speech falls back to a mock
-# transcriber without this)
+# speech
 openai-whisper
 
 # rag
 chromadb
 sentence-transformers
 
-# dev
-alembic
-pytest
+# http client
 httpx
+
+# dev (optional for production)
+# alembic
+# pytest
