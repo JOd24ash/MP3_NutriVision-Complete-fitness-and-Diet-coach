@@ -59,11 +59,26 @@ from .schemas import (
 from .speech.nlp_parser import parse_transcript
 from .speech.transcriber import get_transcriber
 from .vision.detector import get_detector, vision_status
+from .health import get_health_status
 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from .middleware import ErrorHandlerMiddleware, RequestLoggingMiddleware, SimpleRateLimitMiddleware
+import logging
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO if os.environ.get("ENV", "development").lower() == "production" else logging.DEBUG,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="NutriVision API", version="0.1.0")
+
+# Add middleware (order matters - last added is executed first)
+app.add_middleware(ErrorHandlerMiddleware)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(SimpleRateLimitMiddleware, max_requests=100, window_seconds=60)
 
 allowed_origins = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
 app.add_middleware(
@@ -90,6 +105,24 @@ def on_startup() -> None:
 
 
 # ---------------------------------------------------------------- helpers
+
+@app.get("/health")
+def health_check():
+    """Health check endpoint for monitoring and load balancers."""
+    return get_health_status()
+
+
+@app.get("/")
+def root():
+    """Root endpoint."""
+    return {
+        "app": "NutriVision API",
+        "version": "0.1.0",
+        "status": "running",
+        "docs": "/docs",
+        "health": "/health"
+    }
+
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
     user_id = decode_access_token(token)
